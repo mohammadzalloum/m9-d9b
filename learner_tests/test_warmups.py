@@ -22,14 +22,49 @@ Test ideas:
 
 import pytest
 
-from queries.warmups import q1_list_recipes, q2_filter_by_cuisine, q3_subclass_traversal
+from queries.warmups import (
+    q1_list_recipes,
+    q2_filter_by_cuisine,
+    q3_subclass_traversal,
+)
 
 
 def test_q1_list_recipes_returns_all_five(driver):
-    """Replace this body with your own assertion(s)."""
-    pytest.fail("Not implemented — write your test here")
+    """q1 should return exactly the five recipe names in the fixture."""
+    cypher = q1_list_recipes()
+
+    with driver.session() as session:
+        rows = [record["name"] for record in session.run(cypher)]
+
+    assert set(rows) == {
+        "Margherita Pizza",
+        "Pesto Pasta",
+        "Mapo Tofu",
+        "Kung Pao Chicken",
+        "Ginger Scallion Noodles",
+    }
 
 
 def test_q3_traversal_picks_up_subclasses(driver):
-    """Replace this body with your own assertion(s)."""
-    pytest.fail("Not implemented — write your test here")
+    """q3 should include Sichuan recipes when searching for Chinese."""
+    direct_cypher, direct_params = q2_filter_by_cuisine("Chinese")
+    traversal_cypher, traversal_params = q3_subclass_traversal("Chinese")
+
+    with driver.session() as session:
+        direct_rows = {
+            record["name"]
+            for record in session.run(direct_cypher, direct_params)
+        }
+
+        traversal_rows = {
+            record["name"]
+            for record in session.run(traversal_cypher, traversal_params)
+        }
+
+    assert direct_rows == {"Ginger Scallion Noodles"}
+    assert traversal_rows == {
+        "Ginger Scallion Noodles",
+        "Mapo Tofu",
+        "Kung Pao Chicken",
+    }
+    assert traversal_rows > direct_rows
